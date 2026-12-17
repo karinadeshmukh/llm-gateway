@@ -1,0 +1,20 @@
+# Maven build outputs
+**/target/
+*.jar
+*.war
+*.ear
+
+# Environment & secrets
+.env
+.env.local
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs & temp
+*.log
+dump.rdb

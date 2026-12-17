@@ -1,0 +1,36 @@
+server:
+  port: ${TENANT_SERVICE_PORT:8081}
+
+spring:
+  application:
+    name: tenant-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:llm_gateway}?options=-c%20TimeZone=UTC
+    username: ${POSTGRES_USER:gateway}
+    password: ${POSTGRES_PASSWORD:gateway_dev_pass}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:dev-only-secret-change-in-prod-minimum-32-chars!!}
+      issuer: llm-gateway-admin
+      expiration-seconds: 3600
+    dev-token-endpoint:
+      enabled: ${DEV_TOKEN_ENDPOINT_ENABLED:true}

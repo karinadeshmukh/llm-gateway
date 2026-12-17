@@ -1,0 +1,81 @@
+{
+  "title": "LLM Gateway - Cost, Cache & Resilience",
+  "uid": "llm-gateway-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Requests / sec by Tenant & Model",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(llm_gateway_requests_total[1m])) by (tenant, model)",
+          "legendFormat": "{{tenant}} / {{model}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Latency Percentiles (p50 / p95 / p99)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(llm_gateway_request_latency_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(llm_gateway_request_latency_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(llm_gateway_request_latency_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Semantic Cache Hit Rate (%)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "100 * sum(rate(llm_gateway_cache_hits_total[5m])) / clamp_min(sum(rate(llm_gateway_cache_hits_total[5m])) + sum(rate(llm_gateway_cache_misses_total[5m])), 1)",
+          "legendFormat": "Hit %"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Tokens / min by Tenant",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(llm_gateway_tokens_total[1m])) by (tenant, type) * 60",
+          "legendFormat": "{{tenant}} ({{type}})"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Fallbacks & Errors / min",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(llm_gateway_fallbacks_total[1m])) * 60",
+          "legendFormat": "Fallbacks"
+        },
+        {
+          "expr": "sum(rate(llm_gateway_errors_total[1m])) by (error_type) * 60",
+          "legendFormat": "Error: {{error_type}}"
+        }
+      ]
+    }
+  ]
+}

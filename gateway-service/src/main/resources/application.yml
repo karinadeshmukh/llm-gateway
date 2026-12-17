@@ -1,0 +1,70 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  application:
+    name: gateway-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:llm_gateway}?options=-c%20TimeZone=UTC
+    username: ${POSTGRES_USER:gateway}
+    password: ${POSTGRES_PASSWORD:gateway_dev_pass}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    enabled: true
+    table: flyway_gateway_history
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        max.block.ms: 1000
+        request.timeout.ms: 2000
+        spring.json.add.type.headers: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,circuitbreakers,circuitbreakerevents
+  metrics:
+    distribution:
+      percentiles-histogram:
+        llm.gateway.request.latency: true
+  tracing:
+    sampling:
+      probability: 1.0
+
+gateway:
+  tenant-service-url: ${TENANT_SERVICE_URL:http://localhost:8081}
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    default-chat-model: ${OLLAMA_DEFAULT_CHAT_MODEL:llama3.2}
+    default-embed-model: ${OLLAMA_DEFAULT_EMBED_MODEL:nomic-embed-text}
+    timeout-seconds: 60
+  auth-cache-ttl-seconds: 15
+  rate-limit:
+    fail-open: ${RATE_LIMIT_FAIL_OPEN:true}
+  budget:
+    fail-open: ${BUDGET_FAIL_OPEN:true}
+  resilience:
+    tenant-max-concurrent-calls: ${TENANT_MAX_CONCURRENT_CALLS:20}
+    provider-timeout-ms: ${PROVIDER_TIMEOUT_MS:10000}
+    retry-max-attempts: 2
+    fallback-chains:
+      "[ollama/llama3.2]": ["ollama/qwen2.5", "mock-gpt-4o"]
+      "[ollama/qwen2.5]": ["mock-gpt-4o"]
+      "[llama3.2]": ["qwen2.5", "mock-gpt-4o"]
+  semantic-cache:
+    enabled: ${SEMANTIC_CACHE_ENABLED:true}
+    similarity-threshold: ${SEMANTIC_CACHE_THRESHOLD:0.90}
+    max-temperature: ${SEMANTIC_CACHE_MAX_TEMPERATURE:0.3}
+    embedder: ${SEMANTIC_CACHE_EMBEDDER:local}
